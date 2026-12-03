@@ -265,7 +265,8 @@
     .historique-prix { font-weight: 700; color: var(--green); float: right; }
     .assoc-section { margin-top: 10px; background: #fdf3e3; border-radius: 12px; padding: 10px 14px; }
     .assoc-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
-    .assoc-item { display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--warm); padding: 3px 0; }
+    .assoc-item { display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--warm); padding: 3px 0; gap: 8px; }
+    .assoc-item button { background: none; border: none; color: var(--rose); cursor: pointer; font-size: 0.95rem; padding: 2px 4px; }
   </style>
 </head>
 <body>
@@ -341,6 +342,7 @@
 <div class="page" id="page-clientes">
   <div class="clientes-header">
     <span class="brand">👩 Mes Clientes</span>
+    <div id="clientes-count" style="color:var(--sand);font-size:0.78rem;margin:-4px 0 8px"></div>
     <div class="search-bar"><span>🔍</span><input type="text" id="search-input" placeholder="Nom, tel ou code YM..." oninput="filterClientes()"/></div>
   </div>
   <div id="clientes-list"></div>
@@ -390,6 +392,7 @@
       <div class="form-group"><label>Date</label><input type="date" id="f-date"/></div>
       <div class="form-group"><label>Heure</label><input type="time" id="f-time" value="10:00"/></div>
     </div>
+    <div id="fin-hint" class="net-preview" style="display:none;margin:-4px 0 12px"></div>
     <div class="form-group">
       <label>Prestation</label>
       <select id="f-prestation" onchange="updateNetPreview()">
@@ -409,12 +412,13 @@
         </optgroup>
       </select>
     </div>
-    <div class="form-group"><label>Déplacement</label><select id="f-dep" onchange="toggleDepFields()"><option value="0">Non</option><option value="1">Oui</option></select></div>
+    <div class="form-group" id="dep-select-group"><label>Déplacement</label><select id="f-dep" onchange="toggleDepFields()"><option value="0">Non</option><option value="1">Oui</option></select></div>
     <div id="dep-group" style="display:none">
       <div class="form-group"><label>Tarif km</label><select id="f-km" onchange="updateNetPreview()"><option value="10">Jusqu'à 30km — +10€</option><option value="15">30 à 40km — +15€</option><option value="20">Plus de 40km — +20€</option></select></div>
       <div class="form-group"><label>Distance aller (km)</label><input type="number" id="f-km-dist" placeholder="Ex: 15" min="0" step="1" oninput="updateNetPreview()"/></div>
       <div id="net-preview" class="net-preview" style="display:none"></div>
     </div>
+    <div class="form-group" id="addr-choice-group" style="display:none"><label>🏠 Adresses de la cliente</label><select id="f-addr-choice" onchange="choisirAdresse()"></select></div>
     <div class="form-group"><label>📍 Adresse complète</label><input type="text" id="f-adresse" placeholder="12 rue de la Paix, Pantin 93500"/></div>
     <div class="form-group"><label>📝 Détails accès</label><input type="text" id="f-details" placeholder="2ème étage, code 1234..."/></div>
     <div class="form-group"><label>Supplément</label><label class="checkbox-group"><input type="checkbox" id="f-prolongation" onchange="updateNetPreview()"/><span>⏱ Prolongation +20 min</span><span class="prix-sup">+15€</span></label></div>
@@ -423,7 +427,7 @@
       <div class="form-group"><label>💳 Paiement</label><div class="pay-toggle"><button type="button" class="pay-btn active" id="pay-especes" onclick="setPayment('especes')">💵 Espèces</button><button type="button" class="pay-btn" id="pay-virement" onclick="setPayment('virement')">🏦 Virement</button></div></div>
     </div>
     <button class="btn-primary" onclick="saveRdv()">✔ Enregistrer</button>
-    <button class="btn-secondary" id="btn-ajouter-groupe" onclick="saveRdvAndAddGroupe()">👥 Enregistrer + ajouter une personne</button>
+    <button class="btn-secondary" id="btn-ajouter-groupe" onclick="saveRdvAndAddGroupe()">👥 Enregistrer + ajouter une personne à la suite</button>
     <button class="btn-whatsapp" id="btn-wa-rappel" onclick="sendWaRappel()" style="display:none">📲 Rappel WhatsApp</button>
     <button class="btn-danger" id="btn-delete-rdv" onclick="deleteRdv()" style="display:none">🗑 Supprimer ce RDV</button>
   </div>
@@ -496,9 +500,14 @@
       <div class="form-group"><label>Nom</label><input type="text" id="c-nom" placeholder="Martin"/></div>
     </div>
     <div class="form-group"><label>📞 Téléphone</label><input type="tel" id="c-tel" placeholder="06 XX XX XX XX"/></div>
-    <div class="form-group"><label>📍 Adresse</label><input type="text" id="c-adresse" placeholder="12 rue de la Paix, Pantin 93500"/></div>
+    <div class="form-group"><label>📍 Adresse principale</label><input type="text" id="c-adresse" placeholder="12 rue de la Paix, Pantin 93500"/></div>
     <div class="form-group"><label>📝 Détails accès</label><input type="text" id="c-details" placeholder="2ème étage, code 1234..."/></div>
-    <div class="form-row">
+    <div id="addr-section" class="assoc-section">
+      <div class="assoc-title">🏠 Autres adresses (secondaire, exceptionnelle…)</div>
+      <div id="addr-list-modal"></div>
+      <button class="btn-secondary" style="margin-top:8px;font-size:0.82rem;padding:8px" onclick="addAddress()">➕ Ajouter une adresse</button>
+    </div>
+    <div class="form-row" style="margin-top:12px">
       <div class="form-group"><label>Comment trouvée ?</label><select id="c-source"><option value="Instagram">Instagram</option><option value="TikTok">TikTok</option><option value="Bouche à oreille">Bouche à oreille</option><option value="WhatsApp">WhatsApp</option><option value="Planning">Planning</option><option value="Autre">Autre</option></select></div>
       <div class="form-group"><label>Séances</label><input type="text" id="c-seances" placeholder="0" value="0"/></div>
     </div>
@@ -584,9 +593,10 @@ let weekOffset=0,monthOffset=0,selectedDay=fmtDate(new Date()),currentView='sema
 let editingRdvKey=null,editingClienteId=null,currentRdvForWa=null,currentPayment='especes';
 let lastSavedRdv=null,statsView='mois',selectedCat='huile';
 let currentGroupeId=null,currentGroupeRdvs=[],lastSavedGroupeRdvs=[],confirmGroupeIdx=0;
-let assocPersonsTemp=[];
+let assocPersonsTemp=[],addrTemp=[];
 
-function fmtDate(d){return d.toISOString().split('T')[0];}
+// Date locale (évite le décalage d'un jour lié à toISOString)
+function fmtDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function getWeekDates(off){
   const now=new Date(),day=now.getDay(),mon=new Date(now);
   mon.setDate(now.getDate()-(day===0?6:day-1)+off*7);
@@ -599,6 +609,8 @@ function minsToTime(m){return`${String(Math.floor(m/60)).padStart(2,'0')}:${Stri
 function isConge(date){return DB.get('conges').includes(date);}
 function normTel(t){return t?t.replace(/\s/g,''):'';}
 function fmtDateFr(ds){const d=new Date(ds+'T12:00:00'),di=(d.getDay()+6)%7;return DAYS_LONG[di]+' '+d.getDate()+' '+MONTHS_FR[d.getMonth()]+' '+d.getFullYear();}
+function dureeRdv(r){return(PRESTATIONS[r.prestation]||{duree:60}).duree+(r.prolongation?20:0);}
+function durTxt(m){const h=Math.floor(m/60),mm=m%60;return h>0?(mm>0?`${h}h${String(mm).padStart(2,'0')}`:`${h}h`):`${m}min`;}
 
 // ── OUTILS RECHERCHE RÉPERTOIRE ──
 function stripAcc(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
@@ -721,25 +733,51 @@ function getTotalCartesCA(){
 // ── GROUPE SESSION ──
 function getGroupeMembers(gId){const rdvs=DB.get('rdvs');return Object.entries(rdvs).filter(([,r])=>r.groupeId===gId).sort((a,b)=>a[0].localeCompare(b[0]));}
 function updateGroupeInfoBox(){
-  const box=document.getElementById('groupe-info-box'),ml=document.getElementById('groupe-membres-list');
-  if(currentGroupeRdvs.length>0){box.style.display='block';ml.innerHTML=currentGroupeRdvs.map(r=>`<div class="groupe-membre-item"><span>💆♀ ${r.name}</span><span>${r.time} · ${calcTotal(r,PRESTATIONS[r.prestation]||{prix:40})}€</span></div>`).join('');}
-  else box.style.display='none';
+  const box=document.getElementById('groupe-info-box'),ml=document.getElementById('groupe-membres-list'),dg=document.getElementById('dep-select-group');
+  if(currentGroupeRdvs.length>0){
+    box.style.display='block';
+    ml.innerHTML=currentGroupeRdvs.map(r=>`<div class="groupe-membre-item"><span>💆♀ ${r.name} · ${(PRESTATIONS[r.prestation]||{label:''}).label}</span><span>${r.time} → ${minsToTime(timeToMins(r.time)+dureeRdv(r))} · ${calcTotal(r,PRESTATIONS[r.prestation]||{prix:40})}€</span></div>`).join('')+'<div style="font-size:0.72rem;color:var(--warm);margin-top:6px">🚗 Frais de déplacement comptés une seule fois (sur la 1ère personne)</div>';
+    dg.style.display='none';
+    document.getElementById('dep-group').style.display='none';
+  }else{
+    box.style.display='none';
+    dg.style.display='block';
+  }
 }
 function saveRdvAndAddGroupe(){
   const name=document.getElementById('f-name').value.trim();if(!name){document.getElementById('f-name').focus();return;}
+  if(document.getElementById('f-dep').value==='1'&&document.getElementById('f-km').value===''){alert("📍 Trajet sur devis : entre le prix du devis avant d'enregistrer.");return;}
   const date=document.getElementById('f-date').value||selectedDay,time=document.getElementById('f-time').value;
   const newKey=rdvKey(date,time),rdvs=DB.get('rdvs');
+  const old=editingRdvKey?rdvs[editingRdvKey]:null;
   if(editingRdvKey&&editingRdvKey!==newKey)delete rdvs[editingRdvKey];
-  if(!currentGroupeId)currentGroupeId='grp-'+Date.now();
-  const isLeader=currentGroupeRdvs.length===0,depOn=document.getElementById('f-dep').value==='1'&&isLeader;
+  let isLeader;
+  if(old&&old.groupeId){
+    currentGroupeId=old.groupeId;isLeader=!!old.groupeLeader;
+    currentGroupeRdvs=getGroupeMembers(old.groupeId).filter(([k])=>k!==editingRdvKey).map(([k,r])=>({...r,key:k}));
+  }else{
+    if(!currentGroupeId)currentGroupeId='grp-'+Date.now();
+    isLeader=currentGroupeRdvs.length===0;
+  }
+  const depOn=document.getElementById('f-dep').value==='1'&&isLeader;
   const tel=document.getElementById('f-tel').value.trim(),adresse=document.getElementById('f-adresse').value.trim(),details=document.getElementById('f-details').value.trim();
   const rdvData={name,tel,time,date,prestation:document.getElementById('f-prestation').value,dep:depOn,km:depOn?document.getElementById('f-km').value:'10',kmDist:depOn?document.getElementById('f-km-dist').value:'',adresse,details,prolongation:document.getElementById('f-prolongation').checked,pourboire:document.getElementById('f-pourboire').value||0,payment:currentPayment,groupeId:currentGroupeId,groupeLeader:isLeader};
-  rdvs[newKey]=rdvData;DB.set('rdvs',rdvs);syncCliente(name,tel,adresse,details);currentGroupeRdvs.push({...rdvData,key:newKey});selectedDay=date;
-  const p=PRESTATIONS[rdvData.prestation]||{duree:60};const nextTime=minsToTime(timeToMins(time)+p.duree+(rdvData.prolongation?20:0));
-  document.getElementById('f-tel').value='';document.getElementById('f-name').value='';document.getElementById('f-time').value=nextTime;
+  rdvs[newKey]=rdvData;DB.set('rdvs',rdvs);syncCliente(name,tel,adresse,details);
+  // Acompte (facultatif) de cette personne
+  const acOn=document.getElementById('f-acompte-on').checked;
+  const acM=acOn?(parseInt(document.getElementById('f-acompte-montant').value)||0):0;
+  const ac=getAc();
+  if(editingRdvKey&&editingRdvKey!==newKey)delete ac[editingRdvKey];
+  if(acM>0)ac[newKey]={m:acM,recu:document.getElementById('f-acompte-recu').checked};else delete ac[newKey];
+  setAc(ac);
+  currentGroupeRdvs.push({...rdvData,key:newKey});selectedDay=date;
+  // Plage horaire : la personne suivante commence quand la dernière a fini
+  const fin=Math.max(...currentGroupeRdvs.map(r=>timeToMins(r.time)+dureeRdv(r)));
+  document.getElementById('f-tel').value='';document.getElementById('f-name').value='';document.getElementById('f-time').value=minsToTime(fin);
   document.getElementById('f-prestation').value='classic_60';document.getElementById('f-prolongation').checked=false;
   document.getElementById('f-pourboire').value='';document.getElementById('f-dep').value='0';
   document.getElementById('dep-group').style.display='none';document.getElementById('net-preview').style.display='none';
+  setAcompteUI(0,false);acManuel=false;addrSig='';
   setPayment('especes');editingRdvKey=null;updateGroupeInfoBox();
   if(currentView==='semaine')buildPlanning();else buildMonth();document.getElementById('f-tel').focus();
 }
@@ -792,12 +830,24 @@ function showSugg(list){
 function onTelInput(){const v=document.getElementById('f-tel').value;if(telKey(v).length<3){showSugg([]);return;}showSugg(DB.get('clientes').filter(c=>matchCliente(c,v)));}
 function onNameInput(){const v=document.getElementById('f-name').value.trim();if(v.length<2){showSugg([]);return;}showSugg(DB.get('clientes').filter(c=>matchCliente(c,v)));}
 function selectSugg(id){const c=DB.get('clientes').find(x=>x.id===id);if(!c)return;document.getElementById('f-tel').value=c.tel||'';document.getElementById('f-name').value=c.prenom||'';document.getElementById('f-adresse').value=c.adresse||'';document.getElementById('f-details').value=c.details||'';document.getElementById('tel-suggestions').style.display='none';}
+
+// Adresses multiples : la principale n'est jamais écrasée, une adresse différente devient une adresse secondaire
+function sameAddr(a,b){const n=s=>stripAcc(s).replace(/[^a-z0-9]/g,'');return n(a)===n(b);}
+function majAdresseCliente(c,adresse,details){
+  if(!adresse)return;
+  c.adresses=c.adresses||[];
+  if(!c.adresse){c.adresse=adresse;if(details)c.details=details;return;}
+  if(sameAddr(c.adresse,adresse)){if(details)c.details=details;return;}
+  const o=c.adresses.find(a=>sameAddr(a.adresse,adresse));
+  if(o){if(details)o.details=details;return;}
+  c.adresses.push({id:'ad-'+Date.now(),label:'Autre adresse',adresse,details:details||''});
+}
 function syncCliente(name,tel,adresse,details){
   if(!name)return;const clientes=DB.get('clientes'),k=telKey(tel),n=stripAcc(name).trim();
   let idx=k?clientes.findIndex(c=>telKey(c.tel)===k):-1;
   if(idx<0)idx=clientes.findIndex(c=>stripAcc(c.prenom).trim()===n&&(!k||!telKey(c.tel)));
-  if(idx>=0){const c=clientes[idx];if(tel)c.tel=tel;if(adresse)c.adresse=adresse;if(details)c.details=details;if(!editingRdvKey)c.seances=(c.seances||0)+1;if(!c.code)c.code=nextCode(clientes);}
-  else clientes.push({id:Date.now().toString(),code:nextCode(clientes),prenom:name,nom:'',tel:tel||'',adresse:adresse||'',details:details||'',source:'Planning',seances:1,notes:'',assoc:[]});
+  if(idx>=0){const c=clientes[idx];if(tel)c.tel=tel;majAdresseCliente(c,adresse,details);if(!adresse&&details)c.details=details;if(!editingRdvKey)c.seances=(c.seances||0)+1;if(!c.code)c.code=nextCode(clientes);}
+  else clientes.push({id:Date.now().toString(),code:nextCode(clientes),prenom:name,nom:'',tel:tel||'',adresse:adresse||'',details:details||'',source:'Planning',seances:1,notes:'',assoc:[],adresses:[]});
   DB.set('clientes',clientes);
 }
 function deleteClienteDirectly(id,nom){if(confirm(`Supprimer ${nom.trim()} du répertoire ?`)){DB.set('clientes',DB.get('clientes').filter(c=>c.id!==id));renderClientes();}}
@@ -812,6 +862,61 @@ function getClienteRdvs(cId){
 function addAssocPerson(){const p=prompt('Prénom ?');if(!p)return;const t=prompt('Téléphone (optionnel) ?')||'';assocPersonsTemp.push({prenom:p,tel:t,id:'assoc-'+Date.now()});renderAssocModal();}
 function renderAssocModal(){const s=document.getElementById('assoc-section-modal'),l=document.getElementById('assoc-list-modal');s.style.display='block';l.innerHTML=assocPersonsTemp.map((p,i)=>`<div class="assoc-item"><span>👤 ${p.prenom}${p.tel?' · 📞 '+p.tel:''}</span><button onclick="removeAssoc(${i})" style="background:none;border:none;color:var(--rose);cursor:pointer">✕</button></div>`).join('');}
 function removeAssoc(i){assocPersonsTemp.splice(i,1);renderAssocModal();}
+
+// — Adresses multiples dans la fiche cliente —
+function renderAddrModal(){
+  const l=document.getElementById('addr-list-modal');
+  l.innerHTML=addrTemp.length?addrTemp.map((a,i)=>`<div class="assoc-item"><span>🏠 <strong>${a.label}</strong> · ${a.adresse}${a.details?' ('+a.details+')':''}</span><span style="white-space:nowrap"><button title="Mettre en principale" onclick="makeMainAddr(${i})">⭐</button><button title="Modifier" onclick="editAddress(${i})">✏️</button><button title="Supprimer" onclick="removeAddr(${i})">✕</button></span></div>`).join(''):'<div style="font-size:0.75rem;color:var(--warm)">Aucune autre adresse</div>';
+}
+function addAddress(){
+  const label=prompt("Nom de cette adresse ? (ex : Chez sa sœur, Résidence secondaire)",'Autre adresse');if(label===null)return;
+  const ad=prompt('Adresse complète ?');if(!ad)return;
+  const d=prompt('Détails accès (optionnel) ?')||'';
+  addrTemp.push({id:'ad-'+Date.now(),label:label.trim()||'Autre adresse',adresse:ad.trim(),details:d.trim()});renderAddrModal();
+}
+function editAddress(i){
+  const a=addrTemp[i];if(!a)return;
+  const label=prompt("Nom de cette adresse ?",a.label);if(label===null)return;
+  const ad=prompt('Adresse complète ?',a.adresse);if(!ad)return;
+  const d=prompt('Détails accès ?',a.details||'')||'';
+  a.label=label.trim()||'Autre adresse';a.adresse=ad.trim();a.details=d.trim();renderAddrModal();
+}
+function removeAddr(i){if(!confirm('Supprimer cette adresse ?'))return;addrTemp.splice(i,1);renderAddrModal();}
+function makeMainAddr(i){
+  const a=addrTemp[i];if(!a)return;
+  const ia=document.getElementById('c-adresse'),id=document.getElementById('c-details');
+  const oldA=ia.value.trim(),oldD=id.value.trim();
+  ia.value=a.adresse;id.value=a.details||'';
+  if(oldA)addrTemp[i]={id:a.id,label:'Ancienne principale',adresse:oldA,details:oldD};else addrTemp.splice(i,1);
+  renderAddrModal();
+}
+
+// — Choix de l'adresse dans la fenêtre RDV —
+let addrSig='',addrList=[];
+function adressesCliente(c){
+  if(!c)return[];const l=[];
+  if(c.adresse)l.push({label:'Principale',adresse:c.adresse,details:c.details||''});
+  (c.adresses||[]).forEach(a=>l.push({label:a.label,adresse:a.adresse,details:a.details||''}));
+  return l;
+}
+function refreshAddrChoices(){
+  const g=document.getElementById('addr-choice-group'),s=document.getElementById('f-addr-choice');
+  const c=clientePourRdv(document.getElementById('f-tel').value.trim(),document.getElementById('f-name').value.trim());
+  const l=adressesCliente(c);
+  const sig=(c?c.id:'')+'|'+l.map(a=>a.adresse).join('~');
+  if(sig===addrSig)return;
+  addrSig=sig;addrList=l;
+  if(l.length<2){g.style.display='none';return;}
+  s.innerHTML='<option value="">— Choisir une adresse —</option>'+l.map((a,i)=>`<option value="${i}">${a.label} · ${a.adresse}</option>`).join('');
+  g.style.display='block';
+}
+function choisirAdresse(){
+  const s=document.getElementById('f-addr-choice');if(s.value==='')return;
+  const a=addrList[parseInt(s.value)];if(!a)return;
+  document.getElementById('f-adresse').value=a.adresse;
+  document.getElementById('f-details').value=a.details||'';
+}
+
 function rdvFromCliente(){const c=DB.get('clientes').find(x=>x.id===editingClienteId);if(!c)return;closeModal('overlay-cliente');currentGroupeId=null;currentGroupeRdvs=[];setTimeout(()=>{openRdvModal(null,null);setTimeout(()=>{document.getElementById('f-tel').value=c.tel||'';document.getElementById('f-name').value=c.prenom;document.getElementById('f-adresse').value=c.adresse||'';document.getElementById('f-details').value=c.details||'';},350);},200);}
 function rdvGroupeFromCliente(){const c=DB.get('clientes').find(x=>x.id===editingClienteId);if(!c)return;closeModal('overlay-cliente');currentGroupeId='grp-'+Date.now();currentGroupeRdvs=[];setTimeout(()=>{openRdvModal(null,null);setTimeout(()=>{document.getElementById('f-tel').value=c.tel||'';document.getElementById('f-name').value=c.prenom;document.getElementById('f-adresse').value=c.adresse||'';document.getElementById('f-details').value=c.details||'';updateGroupeInfoBox();},350);},200);}
 
@@ -821,9 +926,20 @@ function openDepenseModal(){document.getElementById('d-label').value='';document
 function saveDepense(){const prix=parseFloat(document.getElementById('d-prix').value)||0;if(!prix){alert('Entrez un montant !');return;}const dep=DB.get('depenses')||[];dep.push({id:Date.now().toString(),cat:selectedCat,label:document.getElementById('d-label').value.trim()||CAT_LABELS[selectedCat],prix,date:document.getElementById('d-date').value||fmtDate(new Date())});DB.set('depenses',dep);closeModal('overlay-depense');if(statsView==='depenses')buildStats();}
 function deleteDepense(id){if(!confirm('Supprimer ?'))return;DB.set('depenses',(DB.get('depenses')||[]).filter(d=>d.id!==id));buildStats();}
 
+// Créneaux bloqués / trajets. Fonctionne aussi avec des RDV qui s'enchaînent hors des heures rondes.
+// Pour une session groupée, le trajet est compté une seule fois, avant la 1ère personne et après la dernière.
 function getBlockedSlots(rdvs){
-  const blocked=new Set(),travel=new Set();
-  Object.entries(rdvs).forEach(([key,r])=>{const[date,time]=key.split('_'),p=PRESTATIONS[r.prestation]||{duree:60};const total=p.duree+(r.prolongation?20:0),start=timeToMins(time),slots=Math.ceil(total/30);for(let i=1;i<slots;i++)blocked.add(date+'_'+minsToTime(start+i*30));if(r.dep){for(let i=1;i<=2;i++){const t=minsToTime(start-i*30);if(start-i*30>=0)travel.add(date+'_'+t);}const end=start+slots*30;for(let i=0;i<2;i++)travel.add(date+'_'+minsToTime(end+i*30));}});
+  const blocked=new Set(),travel=new Set(),groups={};
+  function addTravel(date,s,e){HOURS.forEach(h=>{const g=timeToMins(h);if((g<s&&g>=s-60)||(g>=e&&g<e+60))travel.add(date+'_'+h);});}
+  Object.entries(rdvs).forEach(([key,r])=>{
+    const[date,time]=key.split('_'),s=timeToMins(time),e=s+dureeRdv(r);
+    HOURS.forEach(h=>{const g=timeToMins(h);if(g>s&&g<e)blocked.add(date+'_'+h);});
+    if(r.groupeId){
+      const G=groups[r.groupeId]=groups[r.groupeId]||{date,s,e,dep:false};
+      G.s=Math.min(G.s,s);G.e=Math.max(G.e,e);if(r.dep)G.dep=true;
+    }else if(r.dep){addTravel(date,s,e);}
+  });
+  Object.values(groups).forEach(G=>{if(G.dep)addTravel(G.date,G.s,G.e);});
   return{blocked,travel};
 }
 function toggleConge(date){const c=DB.get('conges'),idx=c.indexOf(date);if(idx>=0)c.splice(idx,1);else c.push(date);DB.set('conges',c);if(currentView==='semaine')buildPlanning();else buildMonth();}
@@ -844,9 +960,12 @@ function calcEssAll(rdvList){const gc=new Set();let e=0;rdvList.forEach(r=>{if(r
 
 function setStatsView(v){statsView=v;['mois','global','depenses'].forEach(s=>document.getElementById('sn-'+s).classList.toggle('active',s===v));buildStats();}
 
+function clientKey(r){return telKey(r.tel)||('n:'+stripAcc(r.name).trim());}
+
 function buildStats(){
   const rdvs=DB.get('rdvs'),depenses=DB.get('depenses')||[];
   const cartesCA=getTotalCartesCA();
+  const todayStr=fmtDate(new Date());
   const c=document.getElementById('stats-content');
   if(statsView==='depenses'){
     const totalDep=depenses.reduce((s,d)=>s+(d.prix||0),0);
@@ -856,28 +975,31 @@ function buildStats(){
     return;
   }
   if(statsView==='global'){
-    let total=0,brut=0,mins=0,esp=0,vir=0;
+    let total=0,brut=0,mins=0,esp=0,vir=0,done=0;const recues=new Set();
     const totalDep=depenses.reduce((s,d)=>s+(d.prix||0),0);
     const allRdvs=Object.values(rdvs);const ess=calcEssAll(allRdvs);
-    allRdvs.forEach(r=>{const p=PRESTATIONS[r.prestation]||{prix:40,duree:60},b=calcTotal(r,p);total++;brut+=b;mins+=p.duree+(r.prolongation?20:0);if(r.payment==='virement')vir+=b;else esp+=b;});
+    Object.entries(rdvs).forEach(([key,r])=>{const p=PRESTATIONS[r.prestation]||{prix:40,duree:60},b=calcTotal(r,p);total++;brut+=b;mins+=p.duree+(r.prolongation?20:0);if(r.payment==='virement')vir+=b;else esp+=b;recues.add(clientKey(r));if(key.split('_')[0]<=todayStr)done++;});
     const hh=Math.floor(mins/60),mm=mins%60;
     const cartes=DB.get('cartes')||[];const cartesEnAttente=cartes.filter(x=>!x.used).length;const cartesUsed=cartes.filter(x=>x.used).length;
-    c.innerHTML=`<div class="global-stat-card"><div class="global-stat-title">🏆 Total depuis le début</div><div class="global-stat-row"><span>Nombre de RDV</span><span>${total}</span></div><div class="global-stat-row"><span>Heures travaillées</span><span>${hh>0?(mm>0?`${hh}h${mm}`:`${hh}h`):(mins+'min')}</span></div><div class="global-stat-row"><span>CA RDV brut</span><span>${brut}€</span></div><div class="global-stat-row"><span>🎁 CA Cartes cadeaux</span><span>+${cartesCA}€</span></div><div class="global-stat-row"><span>CA total brut</span><span>${brut+cartesCA}€</span></div><div class="global-stat-row"><span>⛽ Total essence</span><span>−${ess.toFixed(2)}€</span></div><div class="global-stat-row"><span>Net après essence</span><span>${(brut+cartesCA-ess).toFixed(2)}€</span></div><div class="global-stat-row"><span>💸 Dépenses pro</span><span>−${totalDep.toFixed(2)}€</span></div><div class="global-stat-row"><span>💰 Bénéfice réel</span><span>${(brut+cartesCA-ess-totalDep).toFixed(2)}€</span></div><div class="global-stat-row"><span>💵 Espèces</span><span>${esp}€</span></div><div class="global-stat-row"><span>🏦 Virement</span><span>${vir}€</span></div><div class="global-stat-row"><span>🎁 Cartes en attente</span><span>${cartesEnAttente}</span></div><div class="global-stat-row"><span>🎁 Cartes utilisées</span><span>${cartesUsed}</span></div></div>`;
+    const nbRepertoire=DB.get('clientes').length;
+    c.innerHTML=`<div class="global-stat-card"><div class="global-stat-title">🏆 Total depuis le début</div><div class="global-stat-row"><span>👩 Clientes dans le répertoire</span><span>${nbRepertoire}</span></div><div class="global-stat-row"><span>👩 Clientes reçues</span><span>${recues.size}</span></div><div class="global-stat-row"><span>✅ Prestations réalisées</span><span>${done}</span></div><div class="global-stat-row"><span>Nombre de RDV (passés + à venir)</span><span>${total}</span></div><div class="global-stat-row"><span>Heures travaillées</span><span>${hh>0?(mm>0?`${hh}h${mm}`:`${hh}h`):(mins+'min')}</span></div><div class="global-stat-row"><span>CA RDV brut</span><span>${brut}€</span></div><div class="global-stat-row"><span>🎁 CA Cartes cadeaux</span><span>+${cartesCA}€</span></div><div class="global-stat-row"><span>CA total brut</span><span>${brut+cartesCA}€</span></div><div class="global-stat-row"><span>⛽ Total essence</span><span>−${ess.toFixed(2)}€</span></div><div class="global-stat-row"><span>Net après essence</span><span>${(brut+cartesCA-ess).toFixed(2)}€</span></div><div class="global-stat-row"><span>💸 Dépenses pro</span><span>−${totalDep.toFixed(2)}€</span></div><div class="global-stat-row"><span>💰 Bénéfice réel</span><span>${(brut+cartesCA-ess-totalDep).toFixed(2)}€</span></div><div class="global-stat-row"><span>💵 Espèces</span><span>${esp}€</span></div><div class="global-stat-row"><span>🏦 Virement</span><span>${vir}€</span></div><div class="global-stat-row"><span>🎁 Cartes en attente</span><span>${cartesEnAttente}</span></div><div class="global-stat-row"><span>🎁 Cartes utilisées</span><span>${cartesUsed}</span></div></div>`;
     return;
   }
   // Par mois
+  const mk=()=>({rdv:0,brut:0,mins:0,esp:0,vir:0,dep:0,rdvList:[],cartes:0,clients:new Set(),done:0});
   const byMonth={};
   Object.entries(rdvs).forEach(([key,r])=>{
-    const ym=key.split('_')[0].substring(0,7);
-    if(!byMonth[ym])byMonth[ym]={rdv:0,brut:0,mins:0,esp:0,vir:0,dep:0,rdvList:[]};
+    const date=key.split('_')[0],ym=date.substring(0,7);
+    if(!byMonth[ym])byMonth[ym]=mk();
     const p=PRESTATIONS[r.prestation]||{prix:40,duree:60},b=calcTotal(r,p);
     byMonth[ym].rdv++;byMonth[ym].brut+=b;byMonth[ym].mins+=p.duree+(r.prolongation?20:0);byMonth[ym].rdvList.push(r);
+    byMonth[ym].clients.add(clientKey(r));if(date<=todayStr)byMonth[ym].done++;
     if(r.payment==='virement')byMonth[ym].vir+=b;else byMonth[ym].esp+=b;
   });
   // Ajouter les cartes cadeaux au mois de vente
   (DB.get('cartes')||[]).forEach(carte=>{
     const ym=carte.date?carte.date.substring(0,7):'';
-    if(ym){if(!byMonth[ym])byMonth[ym]={rdv:0,brut:0,mins:0,esp:0,vir:0,dep:0,rdvList:[],cartes:0};byMonth[ym].cartes=(byMonth[ym].cartes||0)+carte.montant;}
+    if(ym){if(!byMonth[ym])byMonth[ym]=mk();byMonth[ym].cartes+=carte.montant;}
   });
   depenses.forEach(d=>{const ym=d.date?d.date.substring(0,7):'';if(ym&&byMonth[ym])byMonth[ym].dep+=(d.prix||0);});
   const sorted=Object.keys(byMonth).sort((a,b)=>b.localeCompare(a));
@@ -887,39 +1009,36 @@ function buildStats(){
     const hh=Math.floor(d.mins/60),mm2=d.mins%60;
     const ess=calcEssAll(d.rdvList||[]);const cartesM=d.cartes||0;
     const net=d.brut+cartesM-ess,ben=net-d.dep;
-    return`<div class="month-stat-card"><div class="month-stat-title">📅 ${mName.charAt(0).toUpperCase()+mName.slice(1)}</div><div class="month-stat-row"><span>RDV</span><span>${d.rdv}</span></div><div class="month-stat-row"><span>Heures</span><span>${hh>0?(mm2>0?`${hh}h${mm2}`:`${hh}h`):(d.mins+'min')}</span></div><div class="month-stat-row"><span>💵 Espèces</span><span>${d.esp}€</span></div><div class="month-stat-row"><span>🏦 Virement</span><span>${d.vir}€</span></div><div class="month-stat-row"><span>CA RDV</span><span>${d.brut}€</span></div>${cartesM>0?`<div class="month-stat-row"><span>🎁 Cartes cadeaux</span><span>+${cartesM}€</span></div>`:''}<div class="month-stat-row"><span>⛽ Essence</span><span>−${ess.toFixed(2)}€</span></div><div class="month-stat-row"><span>Net après essence</span><span>${net.toFixed(2)}€</span></div>${d.dep>0?`<div class="month-stat-row"><span>💸 Dépenses</span><span>−${d.dep.toFixed(2)}€</span></div>`:''}<div class="month-stat-row total"><span>Bénéfice réel</span><span>${ben.toFixed(2)}€</span></div></div>`;
+    return`<div class="month-stat-card"><div class="month-stat-title">📅 ${mName.charAt(0).toUpperCase()+mName.slice(1)}</div><div class="month-stat-row"><span>👩 Clientes reçues</span><span>${d.clients.size}</span></div><div class="month-stat-row"><span>✅ Prestations réalisées</span><span>${d.done}</span></div><div class="month-stat-row"><span>RDV (total du mois)</span><span>${d.rdv}</span></div><div class="month-stat-row"><span>Heures</span><span>${hh>0?(mm2>0?`${hh}h${mm2}`:`${hh}h`):(d.mins+'min')}</span></div><div class="month-stat-row"><span>💵 Espèces</span><span>${d.esp}€</span></div><div class="month-stat-row"><span>🏦 Virement</span><span>${d.vir}€</span></div><div class="month-stat-row"><span>CA RDV</span><span>${d.brut}€</span></div>${cartesM>0?`<div class="month-stat-row"><span>🎁 Cartes cadeaux</span><span>+${cartesM}€</span></div>`:''}<div class="month-stat-row"><span>⛽ Essence</span><span>−${ess.toFixed(2)}€</span></div><div class="month-stat-row"><span>Net après essence</span><span>${net.toFixed(2)}€</span></div>${d.dep>0?`<div class="month-stat-row"><span>💸 Dépenses</span><span>−${d.dep.toFixed(2)}€</span></div>`:''}<div class="month-stat-row total"><span>Bénéfice réel</span><span>${ben.toFixed(2)}€</span></div></div>`;
   }).join('');
 }
 
+// Stats de la page Planning : suivent la semaine OU le mois réellement affiché
 function updateStats(){
   const rdvsAll=DB.get('rdvs'),now=new Date();
-  const weekDates=getWeekDates(weekOffset);const weekStart=fmtDate(weekDates[0]),weekEnd=fmtDate(weekDates[6]);
-  const monthStr=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-  let wRdv=0,wCa=0,wNet=0,wMins=0,wEsp=0,wVir=0,wEss=0;
-  const gCW=new Set();
+  const md=new Date(now.getFullYear(),now.getMonth()+monthOffset,1);
+  const monthStr=`${md.getFullYear()}-${String(md.getMonth()+1).padStart(2,'0')}`;
+  let from,to;
+  if(currentView==='semaine'){const wd=getWeekDates(weekOffset);from=fmtDate(wd[0]);to=fmtDate(wd[6]);}
+  else{from=monthStr+'-01';to=monthStr+'-31';}
+  let n=0,ca=0,net=0,mins=0,esp=0,vir=0,ess=0;const gc=new Set();
   Object.entries(rdvsAll).forEach(([key,r])=>{
-    const date=key.split('_')[0],p=PRESTATIONS[r.prestation]||{prix:40,duree:60},brut=calcTotal(r,p);
-    let ess=0;
-    if(r.groupeId){if(r.groupeLeader&&!gCW.has(r.groupeId)&&date>=weekStart&&date<=weekEnd){gCW.add(r.groupeId);ess=r.dep&&r.kmDist?calcEssence(r.kmDist):0;}}
-    else{ess=r.dep&&r.kmDist?calcEssence(r.kmDist):0;}
-    if(date>=weekStart&&date<=weekEnd){wRdv++;wCa+=brut;wNet+=brut-ess;wEss+=ess;wMins+=p.duree+(r.prolongation?20:0);if(r.payment==='virement')wVir+=brut;else wEsp+=brut;}
+    const date=key.split('_')[0];if(date<from||date>to)return;
+    const p=PRESTATIONS[r.prestation]||{prix:40,duree:60},brut=calcTotal(r,p);
+    let e=0;
+    if(r.groupeId){if(r.groupeLeader&&!gc.has(r.groupeId)){gc.add(r.groupeId);e=r.dep&&r.kmDist?calcEssence(r.kmDist):0;}}
+    else{e=r.dep&&r.kmDist?calcEssence(r.kmDist):0;}
+    n++;ca+=brut;net+=brut-e;ess+=e;mins+=p.duree+(r.prolongation?20:0);
+    if(r.payment==='virement')vir+=brut;else esp+=brut;
   });
-  // Mois en cours
-  let mCa=0,mNet=0;const gCM=new Set();
-  Object.entries(rdvsAll).forEach(([key,r])=>{
-    const date=key.split('_')[0];if(!date.startsWith(monthStr))return;
-    const p=PRESTATIONS[r.prestation]||{prix:40},b=calcTotal(r,p);let e=0;
-    if(r.groupeId){if(r.groupeLeader&&!gCM.has(r.groupeId)){gCM.add(r.groupeId);e=r.dep&&r.kmDist?calcEssence(r.kmDist):0;}}else{e=r.dep&&r.kmDist?calcEssence(r.kmDist):0;}
-    mCa+=b;mNet+=b-e;
-  });
-  // Ajouter cartes cadeaux du mois en cours
-  (DB.get('cartes')||[]).forEach(c=>{if(c.date&&c.date.startsWith(monthStr)){mCa+=c.montant;mNet+=c.montant;}});
+  let cartesM=0;
+  if(currentView==='mois')(DB.get('cartes')||[]).forEach(c=>{if(c.date&&c.date.startsWith(monthStr))cartesM+=c.montant||0;});
 
-  document.getElementById('s-rdv').textContent=wRdv;document.getElementById('s-ca').textContent=wCa+'€';document.getElementById('s-net').textContent=wNet.toFixed(0)+'€';
-  const hh=Math.floor(wMins/60),mm=wMins%60;document.getElementById('s-h').textContent=hh>0?(mm>0?`${hh}h${mm}`:`${hh}h`):(wMins+'min');
-  document.getElementById('s-especes').textContent=wEsp+'€';document.getElementById('s-virement').textContent=wVir+'€';document.getElementById('s-essence-week').textContent=wEss.toFixed(2)+'€';
-  if(currentView==='semaine'){document.getElementById('period-label').textContent='Cette semaine';document.getElementById('period-val').textContent=wCa+'€';document.getElementById('period-net').textContent=wNet.toFixed(0)+'€';}
-  else{const mName=MONTHS_FR[now.getMonth()]+' '+now.getFullYear();document.getElementById('period-label').textContent='Ce mois — '+mName.charAt(0).toUpperCase()+mName.slice(1);document.getElementById('period-val').textContent=mCa+'€';document.getElementById('period-net').textContent=mNet.toFixed(0)+'€';}
+  document.getElementById('s-rdv').textContent=n;document.getElementById('s-ca').textContent=ca+'€';document.getElementById('s-net').textContent=net.toFixed(0)+'€';
+  const hh=Math.floor(mins/60),mm=mins%60;document.getElementById('s-h').textContent=hh>0?(mm>0?`${hh}h${mm}`:`${hh}h`):(mins+'min');
+  document.getElementById('s-especes').textContent=esp+'€';document.getElementById('s-virement').textContent=vir+'€';document.getElementById('s-essence-week').textContent=ess.toFixed(2)+'€';
+  if(currentView==='semaine'){document.getElementById('period-label').textContent=weekOffset===0?'Cette semaine':'Semaine affichée';document.getElementById('period-val').textContent=ca+'€';document.getElementById('period-net').textContent=net.toFixed(0)+'€';}
+  else{const mName=MONTHS_FR[md.getMonth()]+' '+md.getFullYear();document.getElementById('period-label').textContent='Mois — '+mName.charAt(0).toUpperCase()+mName.slice(1);document.getElementById('period-val').textContent=(ca+cartesM)+'€';document.getElementById('period-net').textContent=(net+cartesM).toFixed(0)+'€';}
 }
 
 function buildRdvCard(key,r){
@@ -933,7 +1052,7 @@ function buildRdvCard(key,r){
   let groupeBadge='',groupeMembres='';
   if(r.groupeId){const membres=getGroupeMembers(r.groupeId);if(membres.length>1){groupeBadge=`<div class="rdv-groupe-badge">👥 Session groupée · ${membres.length} clientes</div>`;if(r.groupeLeader)groupeMembres=`<div style="font-size:0.68rem;color:var(--warm);margin-top:3px">📋 ${membres.map(([,m])=>m.name).join(' · ')}</div>`;}}
   const card=document.createElement('div');card.className='rdv-card '+p.color+(r.groupeId?' groupe':'');
-  card.innerHTML=`${groupeBadge}<div class="rdv-name">💆♀ ${r.name} ${codeLabel}</div>${r.tel?`<div class="rdv-phone" onclick="event.stopPropagation();callTel('${r.tel}')">📞 ${r.tel}</div>`:''}<div class="rdv-detail">${p.label}${r.prolongation?' · ⏱+20min':''} · ${total}€${r.dep?' 🚗+'+depPrix(r)+'€':''}</div>${groupeMembres}${r.adresse?`<div class="rdv-address" onclick="event.stopPropagation();openWaze('${r.adresse.replace(/'/g,"\\'")}')">📍 ${r.adresse} 🗺</div>`:''}${r.details?`<div class="rdv-detail">📝 ${r.details}</div>`:''}${netLine}<div style="margin-top:4px">${payB}${tipB}</div><div class="rdv-actions">${r.tel?`<button class="btn-wa" onclick="event.stopPropagation();(()=>{currentRdvForWa=DB.get('rdvs')['${key}'];sendWaRappel();})()">📲 Rappel WA</button>`:''}</div>`;
+  card.innerHTML=`${groupeBadge}<div class="rdv-name">💆♀ ${r.name} ${codeLabel}</div>${r.tel?`<div class="rdv-phone" onclick="event.stopPropagation();callTel('${r.tel}')">📞 ${r.tel}</div>`:''}<div class="rdv-detail">🕐 ${r.time||key.split('_')[1]} → ${minsToTime(timeToMins(r.time||key.split('_')[1])+dureeRdv(r))} · ${p.label}${r.prolongation?' · ⏱+20min':''} · ${total}€${r.dep?' 🚗+'+depPrix(r)+'€':''}</div>${groupeMembres}${r.adresse?`<div class="rdv-address" onclick="event.stopPropagation();openWaze('${r.adresse.replace(/'/g,"\\'")}')">📍 ${r.adresse} 🗺</div>`:''}${r.details?`<div class="rdv-detail">📝 ${r.details}</div>`:''}${netLine}<div style="margin-top:4px">${payB}${tipB}</div><div class="rdv-actions">${r.tel?`<button class="btn-wa" onclick="event.stopPropagation();(()=>{currentRdvForWa=DB.get('rdvs')['${key}'];sendWaRappel();})()">📲 Rappel WA</button>`:''}</div>`;
   card.onclick=()=>openRdvModal(key);return card;
 }
 
@@ -948,7 +1067,23 @@ function buildPlanning(){
   document.getElementById('conge-banner-wrap').innerHTML=cng?'<div class="conge-banner">🏖 Jour de congé</div>':'';
   const rdvs=DB.get('rdvs'),{blocked,travel}=getBlockedSlots(rdvs);
   const list=document.getElementById('slots-list');list.innerHTML='';
-  HOURS.forEach(h=>{const key=rdvKey(selectedDay,h),item=document.createElement('div');item.className='slot-item';const timeEl=document.createElement('div');timeEl.className='slot-time';timeEl.textContent=h;const area=document.createElement('div');area.className='slot-area';if(rdvs[key]){area.className+=' has-rdv';area.appendChild(buildRdvCard(key,rdvs[key]));}else if(cng){area.className+=' conge-slot';}else if(blocked.has(key)){area.className+=' blocked';}else if(travel.has(key)){area.className+=' travel';area.innerHTML='<div class="travel-label">🚗 Trajet</div>';}else{area.className+=' empty';area.innerHTML='<span class="slot-add">＋</span>';area.onclick=()=>openRdvModal(null,h);}item.appendChild(timeEl);item.appendChild(area);list.appendChild(item);});
+  HOURS.forEach(h=>{
+    const key=rdvKey(selectedDay,h),item=document.createElement('div');item.className='slot-item';
+    const timeEl=document.createElement('div');timeEl.className='slot-time';timeEl.textContent=h;
+    const area=document.createElement('div');area.className='slot-area';
+    const g=timeToMins(h);
+    // RDV qui commencent entre deux créneaux (ex : 15h20 après un massage 1h20) : affichés dans le créneau qui les contient
+    const extras=Object.keys(rdvs).filter(k=>{if(!k.startsWith(selectedDay+'_'))return false;const m=timeToMins(k.split('_')[1]);return m>g&&m<g+30;}).sort();
+    if(rdvs[key]||extras.length){
+      area.className+=' has-rdv';
+      const keys=(rdvs[key]?[key]:[]).concat(extras);
+      keys.forEach((k,i)=>{const c=buildRdvCard(k,rdvs[k]);if(keys.length>1){c.style.height='auto';if(i>0)c.style.marginTop='4px';}area.appendChild(c);});
+    }else if(cng){area.className+=' conge-slot';}
+    else if(blocked.has(key)){area.className+=' blocked';}
+    else if(travel.has(key)){area.className+=' travel';area.innerHTML='<div class="travel-label">🚗 Trajet</div>';}
+    else{area.className+=' empty';area.innerHTML='<span class="slot-add">＋</span>';area.onclick=()=>openRdvModal(null,h);}
+    item.appendChild(timeEl);item.appendChild(area);list.appendChild(item);
+  });
   updateStats();
 }
 
@@ -981,7 +1116,7 @@ function openRdvModal(key,defaultHour){
   document.getElementById('btn-wa-rappel').style.display='none';
   document.getElementById('tel-suggestions').style.display='none';
   document.getElementById('net-preview').style.display='none';
-  document.getElementById('btn-ajouter-groupe').style.display=key?'none':'block';
+  document.getElementById('btn-ajouter-groupe').style.display='block';
   document.getElementById('groupe-info-box').style.display='none';
   currentRdvForWa=null;
   if(key&&DB.get('rdvs')[key]){const r=DB.get('rdvs')[key];currentRdvForWa=r;document.getElementById('f-tel').value=r.tel||'';document.getElementById('f-name').value=r.name;document.getElementById('f-date').value=key.split('_')[0];document.getElementById('f-time').value=r.time||key.split('_')[1];document.getElementById('f-prestation').value=r.prestation||'classic_60';document.getElementById('f-dep').value=r.dep?'1':'0';document.getElementById('f-km').value=r.km||'10';document.getElementById('f-km-dist').value=r.kmDist||'';toggleDepFields();document.getElementById('f-adresse').value=r.adresse||'';document.getElementById('f-details').value=r.details||'';document.getElementById('f-prolongation').checked=r.prolongation||false;document.getElementById('f-pourboire').value=r.pourboire||'';setPayment(r.payment||'especes');if(r.tel)document.getElementById('btn-wa-rappel').style.display='flex';updateNetPreview();}
@@ -993,11 +1128,16 @@ function saveRdv(){
   const name=document.getElementById('f-name').value.trim();if(!name){document.getElementById('f-name').focus();return;}
   const date=document.getElementById('f-date').value||selectedDay,time=document.getElementById('f-time').value;
   const newKey=rdvKey(date,time),rdvs=DB.get('rdvs');
+  const old=editingRdvKey?rdvs[editingRdvKey]:null;
   if(editingRdvKey&&editingRdvKey!==newKey)delete rdvs[editingRdvKey];
   const depOn=document.getElementById('f-dep').value==='1';
   const tel=document.getElementById('f-tel').value.trim(),adresse=document.getElementById('f-adresse').value.trim(),details=document.getElementById('f-details').value.trim();
   const rdvData={name,tel,time,date,prestation:document.getElementById('f-prestation').value,dep:depOn,km:depOn?document.getElementById('f-km').value:'10',kmDist:depOn?document.getElementById('f-km-dist').value:'',adresse,details,prolongation:document.getElementById('f-prolongation').checked,pourboire:document.getElementById('f-pourboire').value||0,payment:currentPayment};
-  if(currentGroupeId){rdvData.groupeId=currentGroupeId;rdvData.groupeLeader=currentGroupeRdvs.length===0;currentGroupeRdvs.push({...rdvData,key:newKey});}
+  if(currentGroupeId){rdvData.groupeId=currentGroupeId;rdvData.groupeLeader=currentGroupeRdvs.length===0;}
+  else if(old&&old.groupeId){rdvData.groupeId=old.groupeId;rdvData.groupeLeader=!!old.groupeLeader;}
+  // Déplacement compté une seule fois : seule la 1ère personne du groupe le porte
+  if(rdvData.groupeId&&!rdvData.groupeLeader){rdvData.dep=false;rdvData.km='10';rdvData.kmDist='';}
+  if(currentGroupeId)currentGroupeRdvs.push({...rdvData,key:newKey});
   rdvs[newKey]=rdvData;DB.set('rdvs',rdvs);syncCliente(name,tel,adresse,details);selectedDay=date;
   const allGroupeRdvs=[...currentGroupeRdvs];currentGroupeId=null;currentGroupeRdvs=[];
   document.getElementById('tel-suggestions').style.display='none';
@@ -1009,6 +1149,7 @@ function deleteRdv(){if(!editingRdvKey)return;const rdvs=DB.get('rdvs');delete r
 
 function renderClientes(filter){
   let clientes=DB.get('clientes');
+  document.getElementById('clientes-count').textContent='👩 '+clientes.length+' cliente'+(clientes.length>1?'s':'')+' dans ton répertoire';
   if(filter)clientes=clientes.filter(c=>matchCliente(c,filter));
   clientes.sort((a,b)=>(a.prenom||'').localeCompare(b.prenom||'','fr'));
   const list=document.getElementById('clientes-list');list.innerHTML='';
@@ -1019,8 +1160,8 @@ function renderClientes(filter){
     groups[lettre].forEach(c=>{
       const fidele=isFidele(c),seancesLeft=fidele?0:FIDELITE_SEUIL-(c.seances||0);
       const card=document.createElement('div');card.className='cliente-card'+(fidele?'':' pending');
-      const assocCount=(c.assoc||[]).length;
-      card.innerHTML=`<div class="cliente-card-top"><div class="cliente-avatar${fidele?' fidele':''}">${initials(c.prenom,c.nom)}</div><div class="cliente-info"><div class="cliente-name">${c.prenom} ${c.nom||''}${fidele&&c.code?`<span class="cliente-code">${c.code}</span>`:!fidele?`<span class="cliente-pending-badge">🔒 ${seancesLeft} RDV restants</span>`:''}</div>${c.tel?`<div class="cliente-tel" onclick="event.stopPropagation();callTel('${c.tel}')">📞 ${c.tel}</div>`:`<div class="cliente-sub">Pas de téléphone</div>`}${c.adresse?`<div class="cliente-sub">📍 ${c.adresse}</div>`:''}${assocCount>0?`<div class="cliente-sub">👥 ${assocCount} personne${assocCount>1?'s':''} associée${assocCount>1?'s':''}</div>`:''}</div><div class="cliente-badge${fidele?' fidele':''}">${fidele?'⭐':''} ${c.seances||0} séance${(c.seances||0)>1?'s':''}</div></div><div class="cliente-actions"><button class="btn-planning" onclick="event.stopPropagation();quickRdvFromCliente('${c.id}')">📅 RDV</button><button class="btn-planning" style="background:var(--warm);color:white" onclick="event.stopPropagation();quickGroupeFromCliente('${c.id}')">👥 Groupé</button>${c.tel?`<button class="btn-call" onclick="event.stopPropagation();callTel('${c.tel}')">📞</button>`:''} ${c.adresse?`<button class="btn-waze-c" onclick="event.stopPropagation();openWaze('${c.adresse.replace(/'/g,"\\'")}')">🗺</button>`:''}<button class="btn-delete-c" onclick="event.stopPropagation();deleteClienteDirectly('${c.id}','${c.prenom} ${c.nom||''}')">🗑</button></div>`;
+      const assocCount=(c.assoc||[]).length,adrCount=(c.adresses||[]).length;
+      card.innerHTML=`<div class="cliente-card-top"><div class="cliente-avatar${fidele?' fidele':''}">${initials(c.prenom,c.nom)}</div><div class="cliente-info"><div class="cliente-name">${c.prenom} ${c.nom||''}${fidele&&c.code?`<span class="cliente-code">${c.code}</span>`:!fidele?`<span class="cliente-pending-badge">🔒 ${seancesLeft} RDV restants</span>`:''}</div>${c.tel?`<div class="cliente-tel" onclick="event.stopPropagation();callTel('${c.tel}')">📞 ${c.tel}</div>`:`<div class="cliente-sub">Pas de téléphone</div>`}${c.adresse?`<div class="cliente-sub">📍 ${c.adresse}${adrCount>0?` · +${adrCount} adresse${adrCount>1?'s':''}`:''}</div>`:''}${assocCount>0?`<div class="cliente-sub">👥 ${assocCount} personne${assocCount>1?'s':''} associée${assocCount>1?'s':''}</div>`:''}</div><div class="cliente-badge${fidele?' fidele':''}">${fidele?'⭐':''} ${c.seances||0} séance${(c.seances||0)>1?'s':''}</div></div><div class="cliente-actions"><button class="btn-planning" onclick="event.stopPropagation();quickRdvFromCliente('${c.id}')">📅 RDV</button><button class="btn-planning" style="background:var(--warm);color:white" onclick="event.stopPropagation();quickGroupeFromCliente('${c.id}')">👥 Groupé</button>${c.tel?`<button class="btn-call" onclick="event.stopPropagation();callTel('${c.tel}')">📞</button>`:''} ${c.adresse?`<button class="btn-waze-c" onclick="event.stopPropagation();openWaze('${c.adresse.replace(/'/g,"\\'")}')">🗺</button>`:''}<button class="btn-delete-c" onclick="event.stopPropagation();deleteClienteDirectly('${c.id}','${c.prenom} ${c.nom||''}')">🗑</button></div>`;
       card.onclick=()=>openClienteModal(c.id);list.appendChild(card);
     });
   });
@@ -1030,7 +1171,7 @@ function quickGroupeFromCliente(id){const c=DB.get('clientes').find(x=>x.id===id
 function filterClientes(){renderClientes(document.getElementById('search-input').value);}
 
 function openClienteModal(id){
-  editingClienteId=id||null;assocPersonsTemp=[];
+  editingClienteId=id||null;assocPersonsTemp=[];addrTemp=[];
   document.getElementById('cliente-modal-title').textContent=id?'✏ Modifier':'➕ Nouvelle cliente';
   document.getElementById('btn-delete-cliente').style.display=id?'block':'none';
   document.getElementById('btn-rdv-from-cliente').style.display=id?'block':'none';
@@ -1045,21 +1186,27 @@ function openClienteModal(id){
       document.getElementById('c-prenom').value=c.prenom||'';document.getElementById('c-nom').value=c.nom||'';document.getElementById('c-tel').value=c.tel||'';document.getElementById('c-adresse').value=c.adresse||'';document.getElementById('c-details').value=c.details||'';document.getElementById('c-source').value=c.source||'Instagram';document.getElementById('c-seances').value=c.seances||0;document.getElementById('c-notes').value=c.notes||'';
       if(c.code){cd.textContent='🏷 '+c.code+((c.seances||0)>=FIDELITE_SEUIL?' · ⭐ Cliente fidèle':'');cd.style.display='block';}else cd.style.display='none';
       assocPersonsTemp=[...(c.assoc||[])];if(assocPersonsTemp.length>0)renderAssocModal();
+      addrTemp=(c.adresses||[]).map(a=>({...a}));
       const rdvs=getClienteRdvs(id);
       if(rdvs.length>0){document.getElementById('historique-section').style.display='block';const today=fmtDate(new Date());document.getElementById('historique-list').innerHTML=rdvs.map(([key,r])=>{const p=PRESTATIONS[r.prestation]||{label:'massage',prix:40};const date=key.split('_')[0];const isUpcoming=date>=today;const total=calcTotal(r,p);return`<div class="historique-item${isUpcoming?' upcoming':''}"><div class="historique-date">${isUpcoming?'📅 ':'✅ '}${fmtDateFr(date)} à ${r.time}${r.groupeId?` <span style="font-size:0.65rem;color:var(--gold)">👥</span>`:''}<span class="historique-prix">${total}€</span></div><div class="historique-detail">${p.label}${r.prolongation?' · ⏱+20min':''}${r.adresse?' · '+r.adresse:''}</div></div>`;}).join('');}
     }
   }else{['c-prenom','c-nom','c-tel','c-adresse','c-details','c-notes'].forEach(id=>document.getElementById(id).value='');document.getElementById('c-source').value='Instagram';document.getElementById('c-seances').value='0';cd.style.display='none';}
+  renderAddrModal();
   openModal('overlay-cliente');setTimeout(()=>document.getElementById('c-prenom').focus(),300);
 }
 function saveCliente(){
   const prenom=document.getElementById('c-prenom').value.trim();if(!prenom){document.getElementById('c-prenom').focus();return;}
   const clientes=DB.get('clientes');const existing=editingClienteId?clientes.find(c=>c.id===editingClienteId):null;
-  const data={id:editingClienteId||Date.now().toString(),code:existing?.code||nextCode(clientes),prenom,nom:document.getElementById('c-nom').value.trim(),tel:document.getElementById('c-tel').value.trim(),adresse:document.getElementById('c-adresse').value.trim(),details:document.getElementById('c-details').value.trim(),source:document.getElementById('c-source').value,seances:parseInt(document.getElementById('c-seances').value)||0,notes:document.getElementById('c-notes').value.trim(),assoc:assocPersonsTemp};
+  const data={id:editingClienteId||Date.now().toString(),code:existing?.code||nextCode(clientes),prenom,nom:document.getElementById('c-nom').value.trim(),tel:document.getElementById('c-tel').value.trim(),adresse:document.getElementById('c-adresse').value.trim(),details:document.getElementById('c-details').value.trim(),source:document.getElementById('c-source').value,seances:parseInt(document.getElementById('c-seances').value)||0,notes:document.getElementById('c-notes').value.trim(),assoc:assocPersonsTemp,adresses:addrTemp};
   if(editingClienteId){const idx=clientes.findIndex(c=>c.id===editingClienteId);if(idx>=0)clientes[idx]=data;}else clientes.push(data);
   DB.set('clientes',clientes);closeModal('overlay-cliente');renderClientes();
 }
 function openModal(id){document.getElementById(id).classList.add('open');}
-function closeModal(id){document.getElementById(id).classList.remove('open');editingRdvKey=null;editingClienteId=null;}
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');editingRdvKey=null;editingClienteId=null;
+  // Si on ferme la fenêtre RDV sans valider, on repart de zéro pour le prochain RDV
+  if(id==='overlay-rdv'){currentGroupeId=null;currentGroupeRdvs=[];}
+}
 document.querySelectorAll('.overlay').forEach(o=>{o.addEventListener('click',function(e){if(e.target===this)closeModal(this.id);});});
 document.addEventListener('click',e=>{if(!e.target.closest('.tel-input-wrap'))document.getElementById('tel-suggestions').style.display='none';});
 
@@ -1077,7 +1224,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.tel-input-wrap'))do
   DB.set('clientes',clientes);localStorage.setItem('youss-migr-rep-v1','1');
 }catch(e){console.error(e);}})();
 
-// ═══════════ ANNULATIONS + ACOMPTE ═══════════
+// ═══════════ ANNULATIONS + ACOMPTE (FACULTATIF) ═══════════
 let PAYPAL='https://www.paypal.me/yamnan';
 
 function getAnnuls(){return DB.get('annulations')||[];}
@@ -1088,7 +1235,7 @@ function annulsDe(tel,name){
 function getAc(){return DB.getObj('acomptes2',{});}
 function setAc(o){DB.setObj('acomptes2',o);}
 function getExempt(){return DB.getObj('exemptions',{});}
-// Montant rond selon le prix de la prestation : jusqu'à 40€ → 10€ · jusqu'à 65€ → 15€ · au-dessus → 20€
+// Montant SUGGÉRÉ (modifiable) : jusqu'à 40€ → 10€ · jusqu'à 65€ → 15€ · au-dessus → 20€
 function acompteAuto(pk){const p=PRESTATIONS[pk]||{prix:40};return p.prix<=40?REG.acompte[0]:p.prix<=65?REG.acompte[1]:REG.acompte[2];}
 function clientePourRdv(tel,name){
   const n=stripAcc(name).trim();
@@ -1099,6 +1246,12 @@ function acKey(r){return rdvKey(r.date,r.time);}
 
 // — Interface ajoutée dans la fenêtre RDV —
 let acManuel=false;
+function setAcompteUI(m,recu){
+  document.getElementById('f-acompte-on').checked=m>0;
+  document.getElementById('acompte-detail').style.display=m>0?'flex':'none';
+  document.getElementById('f-acompte-montant').value=m>0?String(m):'';
+  document.getElementById('f-acompte-recu').checked=!!recu;
+}
 (function(){
   const st=document.createElement('style');
   st.textContent='.annul-alert{background:#fbe8e6;border:1.5px solid var(--rose);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:.85rem;line-height:1.5}.btn-annul{width:100%;background:#fbe8e6;color:var(--rose);border:1.5px solid var(--rose);border-radius:13px;padding:12px;font-size:.95rem;font-weight:700;cursor:pointer;margin-top:8px;font-family:inherit}';
@@ -1107,15 +1260,37 @@ let acManuel=false;
   box.id='annul-alert';box.className='annul-alert';box.style.display='none';
   document.getElementById('rdv-modal-title').parentElement.after(box);
   const grp=document.createElement('div');
-  grp.id='acompte-group';grp.className='form-row';
-  grp.innerHTML='<div class="form-group"><label>💶 Acompte</label><select id="f-acompte-montant"><option value="0">Pas d\'acompte</option><option value="10">10€</option><option value="15">15€</option><option value="20">20€</option></select></div><div class="form-group"><label>Statut</label><label class="checkbox-group"><input type="checkbox" id="f-acompte-recu"/><span>Reçu</span></label></div>';
+  grp.id='acompte-group';grp.className='form-group';
+  grp.innerHTML='<label>💶 Acompte (facultatif)</label><label class="checkbox-group"><input type="checkbox" id="f-acompte-on"/><span>Demander un acompte</span></label><div id="acompte-detail" class="form-row" style="display:none;margin-top:8px"><div class="form-group"><label>Montant (€)</label><input type="number" id="f-acompte-montant" min="0" step="1" placeholder="Ex : 10"/></div><div class="form-group"><label>Statut</label><label class="checkbox-group"><input type="checkbox" id="f-acompte-recu"/><span>Reçu</span></label></div></div>';
   document.querySelector('#overlay-rdv .btn-primary').before(grp);
-  document.getElementById('f-acompte-montant').onchange=function(){acManuel=true;};
+  const on=document.getElementById('f-acompte-on'),mt=document.getElementById('f-acompte-montant'),pres=document.getElementById('f-prestation');
+  on.onchange=function(){
+    document.getElementById('acompte-detail').style.display=this.checked?'flex':'none';
+    if(this.checked&&!mt.value){mt.value=String(acompteAuto(pres.value));acManuel=false;}
+  };
+  mt.oninput=function(){acManuel=true;};
+  pres.addEventListener('change',function(){if(on.checked&&!acManuel)mt.value=String(acompteAuto(this.value));});
   const ann=document.createElement('button');
   ann.className='btn-annul';ann.id='btn-annul-rdv';ann.style.display='none';
   ann.textContent='🚫 Annulée par la cliente';ann.onclick=function(){annulerRdvCliente();};
   document.getElementById('btn-delete-rdv').before(ann);
 })();
+
+// Indication de fin de séance + plage horaire totale (calcul automatique)
+function majFinHint(){
+  const h=document.getElementById('fin-hint'),t=document.getElementById('f-time').value;
+  if(!t){h.style.display='none';return;}
+  const p=PRESTATIONS[document.getElementById('f-prestation').value]||{duree:60};
+  const s=timeToMins(t),e=s+p.duree+(document.getElementById('f-prolongation').checked?20:0);
+  let txt=`🕐 ${t} → ${minsToTime(e)} (${durTxt(e-s)})`;
+  if(currentGroupeRdvs.length>0){
+    const st=Math.min(s,...currentGroupeRdvs.map(r=>timeToMins(r.time)));
+    const en=Math.max(e,...currentGroupeRdvs.map(r=>timeToMins(r.time)+dureeRdv(r)));
+    txt+=`<br>👥 Plage totale : ${minsToTime(st)} → ${minsToTime(en)} (${durTxt(en-st)})`;
+  }
+  if(h.innerHTML!==txt)h.innerHTML=txt;
+  h.style.display='block';
+}
 
 function updateAnnulAlert(){
   const tel=document.getElementById('f-tel').value,name=document.getElementById('f-name').value;
@@ -1127,9 +1302,8 @@ function updateAnnulAlert(){
   if(ex)html+=(html?'<br>':'')+'⭐ Cliente dispensée d\'acompte.';
   if(box.innerHTML!==html)box.innerHTML=html;
   box.style.display=html?'block':'none';
-  if(!acManuel&&!editingRdvKey){
-    document.getElementById('f-acompte-montant').value=ex?'0':String(acompteAuto(document.getElementById('f-prestation').value));
-  }
+  refreshAddrChoices();
+  majFinHint();
 }
 setInterval(()=>{if(document.getElementById('overlay-rdv').classList.contains('open'))updateAnnulAlert();},400);
 
@@ -1174,8 +1348,14 @@ openRdvModal=function(key,h){
   const a=key?getAc()[key]:null;
   acManuel=!!key;
   document.getElementById('btn-annul-rdv').style.display=key?'block':'none';
-  document.getElementById('f-acompte-montant').value=a?String(a.m):'0';
-  document.getElementById('f-acompte-recu').checked=!!(a&&a.recu);
+  setAcompteUI(a?a.m:0,a&&a.recu);
+  addrSig='';
+  document.getElementById('f-addr-choice').value='';
+  // Déplacement : masqué pour les personnes suivantes d'une session groupée (compté une seule fois)
+  const rr=key?DB.get('rdvs')[key]:null;
+  const suite=(!key&&currentGroupeRdvs.length>0)||(rr&&rr.groupeId&&!rr.groupeLeader);
+  document.getElementById('dep-select-group').style.display=suite?'none':'block';
+  if(suite)document.getElementById('dep-group').style.display='none';
   updateAnnulAlert();
 };
 
@@ -1185,7 +1365,8 @@ saveRdv=function(){
   const key=rdvKey(document.getElementById('f-date').value||selectedDay,document.getElementById('f-time').value);
   const ac=getAc();
   if(editingRdvKey&&editingRdvKey!==key)delete ac[editingRdvKey];
-  const m=parseInt(document.getElementById('f-acompte-montant').value)||0;
+  const on=document.getElementById('f-acompte-on').checked;
+  const m=on?(parseInt(document.getElementById('f-acompte-montant').value)||0):0;
   if(m>0)ac[key]={m,recu:document.getElementById('f-acompte-recu').checked};else delete ac[key];
   setAc(ac);
   _saveRdv();
@@ -1201,7 +1382,7 @@ const _buildConfirmMsg=buildConfirmMsg;
 buildConfirmMsg=function(r,gm){
   const a=getAc()[acKey(r)],p=PRESTATIONS[r.prestation]||{label:'massage',prix:40};
   if(a&&a.m>0&&!a.recu){
-    return`Bonjour ${r.name} 🌸\n\nSuite à de trop nombreuses annulations, un acompte est désormais demandé systématiquement pour bloquer un créneau.\n\n📅 ${fmtDateFr(r.date)}\n🕐 ${r.time}\n💆 ${p.label}\n\nPour bloquer votre massage, merci d'envoyer un acompte de ${a.m}€ par PayPal :\n💳 ${PAYPAL}\n\nIl sera déduit du montant de la séance. Dès réception, je vous envoie la confirmation de votre réservation 💛\n\nYouss Mass à Dom 🌸`;
+    return`Bonjour ${r.name} 🌸\n\nPour bloquer votre créneau, un acompte est demandé.\n\n📅 ${fmtDateFr(r.date)}\n🕐 ${r.time}\n💆 ${p.label}\n\nMerci d'envoyer un acompte de ${a.m}€ par PayPal :\n💳 ${PAYPAL}\n\nIl sera déduit du montant de la séance. Dès réception, je vous envoie la confirmation de votre réservation 💛\n\nYouss Mass à Dom 🌸`;
   }
   let m=_buildConfirmMsg(r,gm);
   if(a&&a.m>0&&a.recu){
@@ -1330,6 +1511,8 @@ function devisOpt(){
 function appliquerKm(km){
   const kmR=Math.round(km*10)/10,kmTxt=String(kmR).replace('.',',');
   const sel=document.getElementById('f-km'),dv=document.getElementById('devis-group'),st=document.getElementById('km-status');
+  // Session groupée : le déplacement n'est compté que sur la 1ère personne
+  if(currentGroupeRdvs.length>0){st.textContent=`🚗 Déplacement déjà compté sur ${currentGroupeRdvs[0].name} (${kmTxt} km)`;return;}
   document.getElementById('f-dep').value='1';
   toggleDepFields();
   document.getElementById('f-km-dist').value=kmR;
@@ -1393,7 +1576,7 @@ openRdvModal=function(key,h){
 
 const _saveRdvKm=saveRdv;
 saveRdv=function(){
-  if(document.getElementById('f-dep').value==='1'&&document.getElementById('f-km').value===''){
+  if(document.getElementById('f-dep').value==='1'&&document.getElementById('f-km').value===''&&currentGroupeRdvs.length===0){
     alert("📍 Trajet sur devis : entre le prix du devis avant d'enregistrer.");
     return;
   }
@@ -1401,7 +1584,7 @@ saveRdv=function(){
 };
 // ═══════════ FIN CALCUL AUTO DES FRAIS KM ═══════════
 
-// ═══════════ RÉGLAGES (prix, déplacement, acompte, PayPal) ═══════════
+// ═══════════ RÉGLAGES (prix, déplacement, acompte suggéré, PayPal) ═══════════
 let REG=DB.getObj('reglages',{});
 REG.prix=REG.prix||{};REG.histo=REG.histo||{};
 REG.depl=REG.depl||[10,15,20];REG.acompte=REG.acompte||[10,15,20];
@@ -1422,9 +1605,6 @@ function appliquerReglages(){
   const sel=document.getElementById('f-km');
   const lab=[`Jusqu'à 20km — +${REG.depl[0]}€`,`20 à 30km — +${REG.depl[1]}€`,`30 à 40km — +${REG.depl[2]}€`];
   for(let i=0;i<3;i++){sel.options[i].value=String(REG.depl[i]);sel.options[i].textContent=lab[i];}
-  const ac=document.getElementById('f-acompte-montant'),cur=ac.value;
-  ac.innerHTML='<option value="0">Pas d\'acompte</option>'+[...new Set(REG.acompte)].sort((a,b)=>a-b).map(v=>`<option value="${v}">${v}€</option>`).join('');
-  ac.value=cur;
 }
 
 (function(){
@@ -1445,7 +1625,7 @@ function ouvrirReglages(){
   document.getElementById('reglages-body').innerHTML=
     `<div class="historique-title">💆 Prix des prestations</div>${rows}`+
     `<div class="historique-title" style="margin-top:14px">🚗 Frais de déplacement (€)</div><div class="form-row"><div class="form-group"><label>≤ 20 km</label>${inp('rg-d0',REG.depl[0])}</div><div class="form-group"><label>20 à 30 km</label>${inp('rg-d1',REG.depl[1])}</div><div class="form-group"><label>30 à 40 km</label>${inp('rg-d2',REG.depl[2])}</div></div>`+
-    `<div class="historique-title" style="margin-top:14px">💶 Acompte (€)</div><div class="form-row"><div class="form-group"><label>Presta ≤ 40€</label>${inp('rg-a0',REG.acompte[0])}</div><div class="form-group"><label>41 à 65€</label>${inp('rg-a1',REG.acompte[1])}</div><div class="form-group"><label>Plus de 65€</label>${inp('rg-a2',REG.acompte[2])}</div></div>`+
+    `<div class="historique-title" style="margin-top:14px">💶 Acompte suggéré (€) — tu peux toujours le modifier ou ne pas en demander</div><div class="form-row"><div class="form-group"><label>Presta ≤ 40€</label>${inp('rg-a0',REG.acompte[0])}</div><div class="form-group"><label>41 à 65€</label>${inp('rg-a1',REG.acompte[1])}</div><div class="form-group"><label>Plus de 65€</label>${inp('rg-a2',REG.acompte[2])}</div></div>`+
     `<div class="historique-title" style="margin-top:14px">💳 PayPal</div><div class="form-group"><input type="text" id="rg-paypal" value="${PAYPAL}"/></div>`;
   openModal('overlay-reglages');
 }
